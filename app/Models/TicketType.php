@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
 
 class TicketType extends Model
@@ -35,7 +36,11 @@ class TicketType extends Model
      */
     public function availableQuantity(): int
     {
-        $redisHeld = (int) Redis::get("ticket_type:{$this->id}:held") ?: 0;
+        try {
+            $redisHeld = (int) Redis::get("ticket_type:{$this->id}:held") ?: 0;
+        } catch (\Throwable $e) {
+            $redisHeld = 0;
+        }
 
         return max(0, $this->quantity_total - $this->quantity_sold - $redisHeld);
     }
@@ -53,39 +58,61 @@ class TicketType extends Model
         $key = "ticket_type:{$this->id}:held";
         $lockKey = "ticket_type:{$this->id}:lock";
 
-        // Naive optimistic lock; swap for a proper Redis Lua script /
-        // RedLock if you see contention under load.
-        $acquired = Redis::set($lockKey, 1, 'EX', 5, 'NX');
-        if (! $acquired) {
-            return false;
-        }
-
         try {
-            if ($this->availableQuantity() < $qty) {
+            // Naive optimistic lock; swap for a proper Redis Lua script /
+            // RedLock if you see contention under load.
+            $acquired = Redis::set($lockKey, 1, 'EX', 5, 'NX');
+            if (! $acquired) {
                 return false;
             }
 
-            Redis::incrby($key, $qty);
-            Redis::expire($key, $ttlSeconds);
+            try {
+                if ($this->availableQuantity() < $qty) {
+                    return false;
+                }
 
-            // Track this specific hold so it can be released independently
-            // (e.g. order X reserved 2 seats) if the order expires.
-            Redis::setex("order_hold:{$holdKeySuffix}:{$this->id}", $ttlSeconds, $qty);
+                Redis::incrby($key, $qty);
+                Redis::expire($key, $ttlSeconds);
 
-            return true;
-        } finally {
-            Redis::del($lockKey);
+                // Track this specific hold so it can be released independently
+                // (e.g. order X reserved 2 seats) if the order expires.
+                Redis::setex("order_hold:{$holdKeySuffix}:{$this->id}", $ttlSeconds, $qty);
+
+                return true;
+            } finally {
+                Redis::del($lockKey);
+            }
+        } catch (\Throwable $e) {
+            Log::warning("Redis unavailable during ticket reservation, falling back to database check: {$e->getMessage()}");
+
+            return ($this->quantity_total - $this->quantity_sold) >= $qty;
         }
     }
 
     public function releaseHold(string $holdKeySuffix): void
     {
-        $heldKey = "order_hold:{$holdKeySuffix}:{$this->id}";
-        $qty = (int) Redis::get($heldKey) ?: 0;
+        try {
+            $heldKey = "order_hold:{$holdKeySuffix}:{$this->id}";
+            $qty = (int) Redis::get($heldKey) ?: 0;
 
-        if ($qty > 0) {
-            Redis::decrby("ticket_type:{$this->id}:held", $qty);
-            Redis::del($heldKey);
+            if ($qty > 0) {
+                Redis::decrby("ticket_type:{$this->id}:held", $qty);
+                Redis::del($heldKey);
+            }
+        } catch (\Throwable $e) {
+            Log::warning("Redis unavailable during releaseHold: {$e->getMessage()}");
         }
+    }
+
+    /** Whether this ticket type is free (price is zero). */
+    public function isFree(): bool
+    {
+        return (float) $this->price === 0.0;
+    }
+
+    /** Whether all tickets in this type have been sold. */
+    public function isSoldOut(): bool
+    {
+        return $this->quantity_sold >= $this->quantity_total;
     }
 }

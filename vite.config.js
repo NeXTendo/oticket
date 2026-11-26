@@ -3,6 +3,10 @@ import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import tailwindcss from '@tailwindcss/vite';
 
+// Resolved by `php artisan dev:serve` at startup; falls back to localhost
+// for plain `npm run dev` sessions where LAN access isn't needed.
+const lanHost = process.env.VITE_APP_HOST || 'localhost';
+
 export default defineConfig({
     plugins: [
         laravel({
@@ -17,6 +21,9 @@ export default defineConfig({
         tailwindcss(),
     ],
     server: {
+        host: '0.0.0.0',
+        cors: true,
+        origin: `http://${lanHost}:5173`,
         watch: {
             ignored: ['**/storage/framework/views/**'],
         },

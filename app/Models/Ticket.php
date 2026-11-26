@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use chillerlan\QRCode\QRCode;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +16,11 @@ class Ticket extends Model
     protected $fillable = [
         'ticket_code', 'order_item_id', 'event_id', 'ticket_type_id',
         'user_id', 'holder_name', 'pdf_path', 'status',
+        'checked_in_at', 'checked_in_by',
+    ];
+
+    protected $casts = [
+        'checked_in_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -62,5 +68,13 @@ class Ticket extends Model
     public function qrPayload(): string
     {
         return $this->ticket_code;
+    }
+
+    /**
+     * Generate an inline Data URI (SVG) for this ticket's QR code.
+     */
+    public function qrCodeDataUri(): string
+    {
+        return (new QRCode)->render($this->qrPayload());
     }
 }

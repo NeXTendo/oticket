@@ -14,12 +14,13 @@ class Event extends Model
     protected $fillable = [
         'organizer_id', 'name', 'slug', 'description', 'category', 'cover_image_path',
         'venue_name', 'venue_address', 'venue_lat', 'venue_lng',
-        'starts_at', 'ends_at', 'status',
+        'starts_at', 'ends_at', 'status', 'scanner_limit',
     ];
 
     protected $casts = [
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
+        'scanner_limit' => 'integer',
     ];
 
     public function organizer(): BelongsTo
@@ -40,6 +41,16 @@ class Event extends Model
     public function tickets(): HasMany
     {
         return $this->hasMany(Ticket::class);
+    }
+
+    public function staff(): HasMany
+    {
+        return $this->hasMany(EventStaff::class);
+    }
+
+    public function checkIns(): HasMany
+    {
+        return $this->hasMany(CheckIn::class);
     }
 
     public function getRouteKeyName(): string
@@ -65,5 +76,53 @@ class Event extends Model
     public function getStartingPriceAttribute(): ?float
     {
         return $this->ticketTypes()->where('is_active', true)->min('price');
+    }
+
+    public function getBookingTypeAttribute(): string
+    {
+        if (in_array($this->category, ['travel', 'transit', 'bus', 'flight', 'ferry'])) {
+            return 'travel';
+        }
+        if (in_array($this->category, ['services', 'service', 'tour', 'lounge'])) {
+            return 'services';
+        }
+
+        return 'events';
+    }
+
+    public function getCategoryLabelAttribute(): string
+    {
+        return match ($this->category) {
+            'travel' => 'Travel & Transit',
+            'services', 'service' => 'Service',
+            'music' => 'Concert',
+            'tech' => 'Conference',
+            'festival' => 'Festival',
+            'sports' => 'Sports',
+            'arts' => 'Arts & Culture',
+            'nightlife' => 'Nightlife',
+            default => ucfirst($this->category),
+        };
+    }
+
+    public function scopeForType($query, ?string $type)
+    {
+        if (! $type || $type === 'all') {
+            return $query;
+        }
+
+        if ($type === 'travel') {
+            return $query->whereIn('category', ['travel', 'transit', 'bus', 'flight', 'ferry']);
+        }
+
+        if ($type === 'services') {
+            return $query->whereIn('category', ['services', 'service', 'tour', 'lounge']);
+        }
+
+        if ($type === 'events') {
+            return $query->whereNotIn('category', ['travel', 'transit', 'bus', 'flight', 'ferry', 'services', 'service', 'tour', 'lounge']);
+        }
+
+        return $query;
     }
 }

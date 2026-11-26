@@ -4,6 +4,8 @@ namespace App\Livewire;
 
 use App\Models\Event;
 use App\Services\BookingService;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Redis;
 use Livewire\Component;
 
 class TicketSelector extends Component
@@ -45,9 +47,42 @@ class TicketSelector extends Component
         return $total;
     }
 
-    public function proceedToCheckout(BookingService $bookingService)
+    /**
+     * @return array<int, int> [ticket_type_id => available_quantity]
+     */
+    public function getAvailableQuantitiesProperty(): array
     {
+        $keys = $this->event->ticketTypes->map(fn ($tt) => "ticket_type:{$tt->id}:held")->all();
+        try {
+            $heldValues = ! empty($keys) ? Redis::mget($keys) : [];
+        } catch (\Throwable $e) {
+            $heldValues = [];
+        }
+
+        $result = [];
+        foreach ($this->event->ticketTypes->values() as $index => $ticketType) {
+            $held = (int) ($heldValues[$index] ?? 0);
+            $result[$ticketType->id] = max(0, $ticketType->quantity_total - $ticketType->quantity_sold - $held);
+        }
+
+        return $result;
+    }
+
+    public function proceedToCheckout($quantitiesOrService = [], $quantities = null)
+    {
+        if ($quantitiesOrService instanceof BookingService) {
+            $bookingService = $quantitiesOrService;
+            $selectedQuantities = is_array($quantities) ? $quantities : [];
+        } else {
+            $bookingService = app(BookingService::class);
+            $selectedQuantities = is_array($quantitiesOrService) ? $quantitiesOrService : [];
+        }
+
         $this->errorMessage = null;
+
+        if (! empty($selectedQuantities)) {
+            $this->quantities = array_map('intval', $selectedQuantities);
+        }
 
         $selected = array_filter($this->quantities, fn ($qty) => $qty > 0);
 
@@ -58,14 +93,24 @@ class TicketSelector extends Component
         }
 
         if (! auth()->check()) {
-            return redirect()->route('login', ['redirect' => url()->current()]);
+            $this->redirect(route('login', ['redirect' => route('events.show', $this->event->slug)]));
+
+            return;
         }
 
         try {
             $order = $bookingService->createPendingOrder(auth()->user(), $selected);
 
-            return redirect()->route('checkout', $order->order_number);
-        } catch (\RuntimeException $e) {
+            $this->redirect(route('checkout', $order->order_number));
+
+            return;
+        } catch (\Throwable $e) {
+            Log::error('Ticket checkout error: '.$e->getMessage(), [
+                'user_id' => auth()->id(),
+                'event_id' => $this->event->id,
+                'quantities' => $selected,
+                'exception' => $e,
+            ]);
             $this->errorMessage = $e->getMessage();
         }
     }

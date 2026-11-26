@@ -1,75 +1,141 @@
-<x-layouts.app title="Booking Confirmed 🎉">
-@php $order->load('tickets.ticketType', 'event'); @endphp
+<x-layouts.app title="Booking Confirmed — OTicket">
+@php $order->load('tickets.ticketType', 'event', 'user'); @endphp
 
-<div class="max-w-2xl mx-auto px-4 sm:px-6 py-12 text-center">
+<div class="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
 
-    {{-- Success animation --}}
-    <div class="w-20 h-20 gradient-brand rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-2xl">
-        <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-        </svg>
+    {{-- Progression Banner --}}
+    <div class="flex items-center justify-between gap-4 mb-8 pb-4 border-b border-[#D9D3C9]">
+        <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#3F6B4A] text-[#FAF9F5] text-xs font-bold">
+                &check;
+            </span>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#3F6B4A]">
+                Payment Verified &amp; Confirmed
+            </span>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs font-mono font-medium text-[#6F6D68]">
+            <span class="text-[#3F6B4A] font-bold">&check; 1. Select</span>
+            <span>&rarr;</span>
+            <span class="text-[#3F6B4A] font-bold">&check; 2. Details</span>
+            <span>&rarr;</span>
+            <span class="text-[#3F6B4A] font-bold">&check; 3. Payment</span>
+            <span>&rarr;</span>
+            <span class="text-[#1F1F1D] font-bold">4. Ticket</span>
+        </div>
     </div>
 
-    <h1 class="font-display font-extrabold text-4xl text-white mb-2">You're going! 🎉</h1>
-    <p class="text-white/50 text-sm mb-2">
-        Order <span class="font-mono text-white/70">{{ $order->order_number }}</span>
-    </p>
-    <p class="text-white/60 text-base mb-10">{{ $order->event->name }} · {{ $order->event->starts_at->format('d M Y') }}</p>
+    {{-- Editorial Confirmation Header --}}
+    <div class="mb-10 text-center sm:text-left">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-[#6F6D68] block mb-1">
+            Order Reference: <span class="font-mono text-[#1F1F1D]">{{ $order->order_number }}</span>
+        </span>
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-[#1F1F1D] tracking-tight">
+            Your booking is confirmed.
+        </h1>
+        <p class="text-sm text-[#6F6D68] mt-2 max-w-xl">
+            A confirmation receipt was sent to your registered account. Your official digital admission pass is ready below for gate check-in.
+        </p>
+    </div>
 
-    {{-- Ticket cards --}}
-    <div class="space-y-4 text-left mb-10">
+    {{-- ── DIGITAL TICKET PASSES ─────────────────────────────────────────────── --}}
+    <div class="space-y-8 mb-10">
         @foreach($order->tickets as $index => $ticket)
-        <div class="glass rounded-2xl overflow-hidden">
-            {{-- Top colored strip --}}
-            <div class="gradient-brand h-1.5"></div>
-            <div class="p-5 flex items-start justify-between gap-4">
-                <div class="flex-1">
-                    <div class="text-xs text-white/40 uppercase tracking-widest font-semibold mb-1">Ticket {{ $index + 1 }}</div>
-                    <div class="font-display font-bold text-white text-xl mb-0.5">{{ $ticket->ticketType->name }}</div>
-                    <div class="text-white/60 text-sm mb-3">{{ $order->event->name }}</div>
-                    <div class="flex flex-wrap gap-3 text-xs text-white/40">
-                        <span class="flex items-center gap-1">
-                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                            {{ $order->event->starts_at->format('D, d M Y') }}
-                        </span>
-                        <span class="flex items-center gap-1">
-                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>
-                            {{ $order->event->venue_name }}
-                        </span>
-                    </div>
+        <div class="bg-[#F1EBE1] border border-[#D9D3C9] rounded-xl overflow-hidden shadow-xs relative print:bg-white print:border-black">
+
+            {{-- Visual Perforation Notches on Desktop --}}
+            <div class="hidden sm:block absolute left-0 right-0 top-auto bottom-28 pointer-events-none">
+                <div class="relative w-full">
+                    <div class="absolute -left-3 -top-3 w-6 h-6 rounded-full bg-[#FAF9F5] border border-[#D9D3C9]"></div>
+                    <div class="absolute -right-3 -top-3 w-6 h-6 rounded-full bg-[#FAF9F5] border border-[#D9D3C9]"></div>
+                </div>
+            </div>
+
+            {{-- Top Strip: Logo & Status --}}
+            <div class="p-6 border-b border-[#D9D3C9] flex items-center justify-between gap-4 bg-[#FAF9F5]">
+                <div class="flex items-center gap-3">
+                    <x-ot-logo size="sm" />
+                    <span class="text-[11px] font-mono text-[#6F6D68] uppercase tracking-wider">
+                        PASS {{ $index + 1 }} OF {{ $order->tickets->count() }}
+                    </span>
                 </div>
 
-                {{-- QR placeholder --}}
-                <div class="shrink-0 w-20 h-20 bg-white rounded-xl flex items-center justify-center p-1.5">
-                    <div class="w-full h-full bg-gradient-to-br from-[oklch(0.45_0.22_265)] to-[oklch(0.72_0.19_340)] rounded-lg flex items-center justify-center">
-                        <svg class="w-8 h-8 text-white opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
-                        </svg>
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded bg-[#EFF6F0] text-[#3F6B4A] border border-[#3F6B4A]/30 font-mono">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#3F6B4A]"></span>
+                        VALID / ACTIVE
+                    </span>
+                </div>
+            </div>
+
+            {{-- Main Info Section --}}
+            <div class="p-6 sm:p-8 space-y-6">
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-[#6F6D68] mb-1">
+                        {{ $order->event->category_label }} &middot; {{ $ticket->ticketType->name }}
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-[#1F1F1D] tracking-tight leading-snug">
+                        {{ $order->event->name }}
+                    </h2>
+                </div>
+
+                {{-- Ticket Metadata Grid --}}
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-[#D9D3C9] text-xs">
+                    <div>
+                        <span class="block text-[10px] uppercase tracking-wider font-bold text-[#6F6D68] mb-0.5">Date</span>
+                        <span class="font-bold text-[#1F1F1D]">{{ $order->event->starts_at->format('D, d M Y') }}</span>
+                    </div>
+                    <div>
+                        <span class="block text-[10px] uppercase tracking-wider font-bold text-[#6F6D68] mb-0.5">Time</span>
+                        <span class="font-bold text-[#1F1F1D]">{{ $order->event->starts_at->format('H:i') }} CAT</span>
+                    </div>
+                    <div>
+                        <span class="block text-[10px] uppercase tracking-wider font-bold text-[#6F6D68] mb-0.5">Venue / Gate</span>
+                        <span class="font-bold text-[#1F1F1D] truncate block">{{ $order->event->venue_name }}</span>
+                    </div>
+                    <div>
+                        <span class="block text-[10px] uppercase tracking-wider font-bold text-[#6F6D68] mb-0.5">Attendee</span>
+                        <span class="font-bold text-[#1F1F1D] truncate block">{{ $order->user->name ?? auth()->user()->name }}</span>
                     </div>
                 </div>
             </div>
 
-            {{-- Ticket code --}}
-            <div class="px-5 pb-5">
-                <div class="glass rounded-xl px-4 py-2.5 flex items-center justify-between">
-                    <span class="text-white/40 text-xs">Ticket Code</span>
-                    <span class="font-mono font-bold text-white tracking-widest text-sm">{{ $ticket->ticket_code }}</span>
+            {{-- Dashed Perforation Line --}}
+            <div class="border-t border-dashed border-[#D9D3C9] mx-4 sm:mx-6"></div>
+
+            {{-- QR Code & Stub Section --}}
+            <div class="p-6 sm:p-8 bg-[#FAF9F5] flex flex-col sm:flex-row items-center justify-between gap-6">
+                <div class="space-y-1 text-center sm:text-left">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-[#6F6D68]">Gate Admission Code</span>
+                    <div class="font-mono text-xl sm:text-2xl font-extrabold text-[#1F1F1D] tracking-widest">
+                        {{ $ticket->ticket_code }}
+                    </div>
+                    <p class="text-xs text-[#6F6D68]">Present this QR code on arrival at the checkpoint.</p>
+                </div>
+
+                {{-- Scannable QR Code --}}
+                <div class="shrink-0 bg-[#FFFFFF] border border-[#D9D3C9] rounded-lg p-2.5 shadow-xs flex items-center justify-center">
+                    <img src="{{ $ticket->qrCodeDataUri() }}" alt="QR Code for {{ $ticket->ticket_code }}" class="w-24 h-24 object-contain">
                 </div>
             </div>
+
         </div>
         @endforeach
     </div>
 
-    {{-- Action buttons --}}
-    <div class="flex flex-col sm:flex-row items-center gap-3 justify-center">
-        <a href="{{ route('my-tickets') }}" class="btn-primary px-8 py-3.5" id="view-my-tickets">
-            View My Tickets
+    {{-- Bottom Actions --}}
+    <div class="flex flex-col sm:flex-row items-center gap-3 justify-center sm:justify-start pt-4 border-t border-[#D9D3C9]">
+        <a href="{{ route('my-tickets') }}" class="btn-primary py-3 px-6 text-sm w-full sm:w-auto text-center" id="view-my-tickets">
+            View All My Tickets
         </a>
-        <a href="{{ route('home') }}" class="btn-ghost px-8 py-3.5" id="discover-more">
-            Discover More Events
+        <button type="button" onclick="window.print()" class="btn-secondary py-3 px-6 text-sm w-full sm:w-auto text-center" id="print-tickets">
+            <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24-1.03-.42-2.148-.52-3.329m11.6 0c-.1 1.181-.28 2.3-.52 3.329m-10.56 0A20.25 20.25 0 0 0 12 14.25c2.47 0 4.79-.34 6.72-.921m-13.44 0C5.07 14.39 4.8 15.65 4.8 17.25c0 1.25.16 2.37.45 3.33m13.5 0c.29-.96.45-2.08.45-3.33 0-1.6-.27-2.86-.48-3.921M6.75 6.75h10.5a2.25 2.25 0 0 1 2.25 2.25v2.25H4.5V9a2.25 2.25 0 0 1 2.25-2.25Z"/></svg>
+            Print / Save PDF
+        </button>
+        <a href="{{ route('home') }}" class="btn-ghost py-3 px-6 text-sm w-full sm:w-auto text-center" id="discover-more">
+            Discover More Bookings &rarr;
         </a>
     </div>
 
-    <p class="text-white/30 text-xs mt-8">Your ticket details have been saved to your account. Show the QR code at the gate.</p>
 </div>
 </x-layouts.app>

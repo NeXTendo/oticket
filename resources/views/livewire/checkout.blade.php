@@ -1,148 +1,196 @@
-<x-layouts.app :title="'Checkout — ' . $order->event->name">
-<div class="max-w-2xl mx-auto px-4 sm:px-6 py-10"
+<div class="max-w-3xl mx-auto px-4 sm:px-6 py-10"
      @if ($paymentInitiated) wire:poll.5s="checkStatus" @endif>
 
-    {{-- Back link --}}
-    <a href="{{ route('events.show', $order->event->slug) }}" class="inline-flex items-center gap-2 text-white/50 hover:text-white text-sm transition-colors mb-6">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-        Back to event
-    </a>
+    {{-- Breadcrumb & Back navigation --}}
+    <div class="flex items-center justify-between gap-4 mb-6">
+        <a href="{{ route('events.show', $order->event->slug) }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6F6D68] hover:text-[#1F1F1D] transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
+            <span>Back to experience</span>
+        </a>
 
-    <h1 class="font-display font-extrabold text-3xl text-white mb-2">Checkout</h1>
-    <p class="text-white/50 text-sm mb-8">Order <span class="font-mono text-white/70">{{ $order->order_number }}</span></p>
+        {{-- Booking Flow Progression Indicator --}}
+        <div class="flex items-center gap-2 text-xs font-mono font-medium text-[#6F6D68]">
+            <span class="text-[#3F6B4A] font-bold">&check; 1. Select</span>
+            <span>&rarr;</span>
+            <span class="text-[#3F6B4A] font-bold">&check; 2. Details</span>
+            <span>&rarr;</span>
+            <span class="text-[#1F1F1D] font-bold">3. Payment</span>
+            <span>&rarr;</span>
+            <span>4. Ticket</span>
+        </div>
+    </div>
 
-    <div class="grid grid-cols-1 gap-6">
+    {{-- Page Header --}}
+    <div class="mb-8">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-[#6F6D68] mb-1">
+            Order Reference: <span class="font-mono text-[#1F1F1D]">{{ $order->order_number }}</span>
+        </div>
+        <h1 class="text-3xl font-extrabold text-[#1F1F1D] tracking-tight">Checkout & Payment</h1>
+    </div>
 
-        {{-- Order summary card --}}
-        <div class="glass rounded-2xl overflow-hidden">
-            <div class="px-5 py-4 border-b border-white/5">
-                <h2 class="font-display font-bold text-white">{{ $order->event->name }}</h2>
-                <p class="text-white/50 text-sm mt-0.5">
-                    {{ $order->event->starts_at->format('D, d M Y · H:i') }}
-                    · {{ $order->event->venue_name }}
+    <div class="space-y-6">
+
+        {{-- Reservation countdown notice --}}
+        @if($order->reserved_until && $order->status === 'pending_payment')
+        <div class="bg-[#FAF4E8] border border-[#9A7235]/30 rounded-lg p-4 flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2 text-[#9A7235] font-semibold">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>Tickets temporarily reserved</span>
+            </div>
+            <span class="font-mono font-bold text-[#1F1F1D]">Until {{ $order->reserved_until->format('H:i:s') }} CAT</span>
+        </div>
+        @endif
+
+        {{-- Order Summary Ticket Slip --}}
+        <div class="bg-[#FFFFFF] border border-[#D9D3C9] rounded-xl overflow-hidden shadow-xs">
+            <div class="bg-[#F1EBE1] border-b border-[#D9D3C9] p-5">
+                <span class="text-[10px] uppercase tracking-wider font-bold text-[#6F6D68] block mb-1">Booking Confirmation</span>
+                <h2 class="text-lg font-bold text-[#1F1F1D]">{{ $order->event->name }}</h2>
+                <p class="text-xs text-[#6F6D68] mt-0.5">
+                    {{ $order->event->starts_at->format('D, d M Y · H:i') }} CAT &middot; {{ $order->event->venue_name }}
                 </p>
             </div>
 
-            <div class="px-5 py-4 space-y-3">
+            {{-- Line Items --}}
+            <div class="p-5 space-y-3">
+                <div class="text-xs uppercase tracking-wider font-bold text-[#6F6D68] pb-1 border-b border-[#D9D3C9]">
+                    Selected Passes
+                </div>
                 @foreach ($order->items as $item)
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between text-sm py-1">
                     <div>
-                        <span class="text-white font-medium text-sm">{{ $item->ticketType->name }}</span>
-                        <span class="text-white/40 text-sm"> × {{ $item->quantity }}</span>
+                        <span class="font-semibold text-[#1F1F1D]">{{ $item->ticketType->name }}</span>
+                        <span class="text-[#6F6D68] font-mono text-xs"> &times; {{ $item->quantity }}</span>
                     </div>
-                    <span class="text-white font-semibold text-sm">K{{ number_format($item->unit_price * $item->quantity, 2) }}</span>
+                    <span class="font-mono font-bold text-[#1F1F1D]">K{{ number_format($item->unit_price * $item->quantity, 2) }}</span>
                 </div>
                 @endforeach
             </div>
 
-            <div class="px-5 py-4 border-t border-white/5 space-y-2">
-                <div class="flex justify-between text-sm text-white/50">
+            {{-- Financial Breakdown --}}
+            <div class="bg-[#FAF9F5] border-t border-[#D9D3C9] p-5 space-y-2 text-xs">
+                <div class="flex justify-between text-[#6F6D68]">
                     <span>Subtotal</span>
-                    <span>K{{ number_format($order->subtotal, 2) }}</span>
+                    <span class="font-mono text-[#1F1F1D]">K{{ number_format($order->subtotal, 2) }}</span>
                 </div>
-                <div class="flex justify-between text-sm text-white/50">
-                    <span>Processing fee</span>
-                    <span>K{{ number_format($order->processing_fee, 2) }}</span>
+                <div class="flex justify-between text-[#6F6D68]">
+                    <span>Mobile Money & Processing Fee</span>
+                    <span class="font-mono text-[#3F6B4A]">K{{ number_format($order->processing_fee, 2) }}</span>
                 </div>
-                <div class="flex justify-between font-bold text-white text-lg pt-2 border-t border-white/5">
-                    <span>Total</span>
-                    <span class="gradient-text">K{{ number_format($order->total, 2) }}</span>
+                <div class="flex justify-between items-center font-bold text-[#1F1F1D] text-base pt-3 border-t border-[#D9D3C9]">
+                    <span>Total Due</span>
+                    <span class="font-mono text-xl font-extrabold text-[#1F1F1D]">K{{ number_format($order->total, 2) }}</span>
                 </div>
             </div>
         </div>
 
-        {{-- Reservation timer --}}
-        @if($order->reserved_until && $order->status === 'pending_payment')
-        <div class="flex items-center gap-3 glass rounded-xl px-4 py-3">
-            <svg class="w-5 h-5 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <div>
-                <div class="text-amber-400 text-sm font-semibold">Seats reserved until {{ $order->reserved_until->format('H:i:s') }}</div>
-                <div class="text-white/40 text-xs">Complete payment before your reservation expires</div>
-            </div>
-        </div>
-        @endif
-
-        {{-- Error alert --}}
+        {{-- Error Alert --}}
         @if ($errorMessage)
-        <div class="flex items-start gap-3 bg-red-500/10 border border-red-500/20 rounded-xl p-4 text-red-400 text-sm">
-            <svg class="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M12 5a7 7 0 100 14A7 7 0 0012 5z"/></svg>
-            {{ $errorMessage }}
+        <div class="bg-[#FAF0EF] border border-[#A64A43]/30 rounded-lg p-4 text-[#A64A43] text-xs font-semibold flex items-start gap-2.5">
+            <svg class="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <div>{{ $errorMessage }}</div>
         </div>
         @endif
 
-        {{-- Payment panel --}}
+        {{-- Payment Module --}}
         @if (! $paymentInitiated)
-        <div class="glass rounded-2xl p-6">
-            <h3 class="font-display font-bold text-white text-lg mb-1">Pay with Mobile Money</h3>
-            <p class="text-white/50 text-sm mb-5">A payment prompt will be sent to your phone number.</p>
-
-            {{-- Network logos --}}
-            <div class="flex gap-3 mb-5">
-                @foreach([
-                    ['name' => 'Airtel Money', 'color' => 'bg-red-500/20 text-red-400', 'initial' => 'A'],
-                    ['name' => 'MTN MoMo', 'color' => 'bg-yellow-500/20 text-yellow-400', 'initial' => 'M'],
-                    ['name' => 'Zamtel Kwacha', 'color' => 'bg-green-500/20 text-green-400', 'initial' => 'Z'],
-                ] as $network)
-                <div class="flex items-center gap-2 glass rounded-lg px-3 py-2">
-                    <div class="w-5 h-5 rounded-full {{ $network['color'] }} flex items-center justify-center text-xs font-bold">{{ $network['initial'] }}</div>
-                    <span class="text-white/60 text-xs">{{ $network['name'] }}</span>
-                </div>
-                @endforeach
+        <div class="bg-[#FFFFFF] border border-[#D9D3C9] rounded-xl p-6 shadow-xs">
+            <div class="mb-5">
+                <h3 class="text-base font-bold text-[#1F1F1D]">Pay with Mobile Money</h3>
+                <p class="text-xs text-[#6F6D68] mt-1">
+                    Enter your Zambian mobile phone number. A USSD prompt will be sent immediately to authorize payment.
+                </p>
             </div>
 
-            <label class="block text-sm font-medium text-white/70 mb-2" for="phone-number">Mobile money number</label>
-            <input type="tel"
-                   wire:model="phoneNumber"
-                   id="phone-number"
-                   placeholder="260977123456"
-                   class="input-field mb-4">
+            {{-- Supported Networks Strip --}}
+            <div class="flex flex-wrap gap-2 mb-5">
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-[#FAF9F5] border border-[#D9D3C9] text-xs font-semibold text-[#1F1F1D]">
+                    <span class="w-2 h-2 rounded-full bg-[#A64A43]"></span> Airtel Money
+                </div>
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-[#FAF9F5] border border-[#D9D3C9] text-xs font-semibold text-[#1F1F1D]">
+                    <span class="w-2 h-2 rounded-full bg-[#9A7235]"></span> MTN MoMo
+                </div>
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-[#FAF9F5] border border-[#D9D3C9] text-xs font-semibold text-[#1F1F1D]">
+                    <span class="w-2 h-2 rounded-full bg-[#3F6B4A]"></span> Zamtel Kwacha
+                </div>
+            </div>
 
-            <button type="button"
-                    wire:click="initiatePayment"
-                    wire:loading.attr="disabled"
-                    class="btn-primary w-full py-4 text-base"
-                    id="initiate-payment-btn">
-                <span wire:loading.remove wire:target="initiatePayment">
-                    Pay K{{ number_format($order->total, 2) }}
-                </span>
-                <span wire:loading wire:target="initiatePayment" class="flex items-center justify-center gap-2">
-                    <svg class="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
-                    Sending payment prompt...
-                </span>
-            </button>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-[#1F1F1D] mb-1.5" for="phone-number">
+                        Mobile Phone Number
+                    </label>
+                    <div class="relative">
+                        <input type="tel"
+                               wire:model="phoneNumber"
+                               id="phone-number"
+                               placeholder="260977123456"
+                               class="input-editorial font-mono text-base py-3">
+                    </div>
+                    <p class="text-[11px] text-[#6F6D68] mt-1.5">Format: 260 followed by 9 digits (e.g. 260977123456 or 260966123456)</p>
+                </div>
 
-            {{-- Dev mode instant confirm --}}
+                <button type="button"
+                        wire:click="initiatePayment"
+                        wire:loading.attr="disabled"
+                        class="btn-primary w-full py-3.5 text-base justify-center font-bold"
+                        id="initiate-payment-btn">
+                    <span wire:loading.remove wire:target="initiatePayment">
+                        Authorize Payment &middot; K{{ number_format($order->total, 2) }}
+                    </span>
+                    <span wire:loading wire:target="initiatePayment" class="inline-flex items-center gap-2">
+                        <svg class="animate-spin w-4 h-4 text-[#FAF9F5]" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                        Sending prompt to handset...
+                    </span>
+                </button>
+            </div>
+
+            {{-- Local Dev Simulation --}}
             @if(app()->environment('local'))
-            <div class="mt-4 border-t border-white/5 pt-4">
-                <p class="text-white/30 text-xs text-center mb-3">⚡ Dev mode: skip real payment</p>
+            <div class="mt-6 pt-5 border-t border-dashed border-[#D9D3C9] text-center">
+                <span class="text-[11px] font-mono text-[#6F6D68] block mb-2">⚡ Developer Testing Mode</span>
                 <button type="button"
                         wire:click="simulatePaymentSuccess"
-                        class="w-full glass text-emerald-400 text-sm font-semibold py-2.5 rounded-xl hover:bg-emerald-500/10 transition-all"
+                        class="btn-secondary w-full py-2.5 text-xs text-[#3F6B4A] hover:text-[#1F1F1D]"
                         id="dev-simulate-payment">
-                    Simulate Successful Payment
+                    Simulate Successful Mobile Money Approval
                 </button>
             </div>
             @endif
         </div>
 
         @else
-        {{-- Waiting for payment --}}
-        <div class="glass rounded-2xl p-8 text-center">
-            <div class="w-16 h-16 gradient-brand rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-xl">
-                <svg class="w-8 h-8 text-white animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21l4-1 4 1V3a2 2 0 00-2-2H8a2 2 0 00-2 2v18z"/></svg>
+        {{-- Waiting for Approval State --}}
+        <div class="bg-[#FFFFFF] border border-[#D9D3C9] rounded-xl p-8 text-center space-y-4 shadow-xs">
+            <div class="w-14 h-14 rounded-full bg-[#F1EBE1] border border-[#D9D3C9] flex items-center justify-center mx-auto text-[#1F1F1D]">
+                <svg class="w-6 h-6 animate-pulse" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3"/></svg>
             </div>
-            <h3 class="font-display font-bold text-white text-xl mb-2">Check your phone</h3>
-            <p class="text-white/60 text-sm mb-1">A payment prompt was sent to</p>
-            <p class="text-white font-mono font-bold text-lg mb-4">{{ $phoneNumber }}</p>
-            <p class="text-white/40 text-xs">Approve the prompt to complete your booking. This page updates automatically.</p>
-            <div class="mt-6 flex items-center justify-center gap-1.5">
-                <div class="w-2 h-2 gradient-brand rounded-full animate-bounce" style="animation-delay: 0ms"></div>
-                <div class="w-2 h-2 gradient-brand rounded-full animate-bounce" style="animation-delay: 150ms"></div>
-                <div class="w-2 h-2 gradient-brand rounded-full animate-bounce" style="animation-delay: 300ms"></div>
+
+            <div>
+                <h3 class="text-xl font-bold text-[#1F1F1D]">Check your handset</h3>
+                <p class="text-sm text-[#6F6D68] mt-1">A prompt was dispatched to <strong class="font-mono text-[#1F1F1D]">{{ $phoneNumber }}</strong>.</p>
+                <p class="text-xs text-[#6F6D68] mt-2 max-w-md mx-auto">
+                    Please enter your Mobile Money PIN on your phone to complete the transaction. This page will update automatically once verified.
+                </p>
             </div>
+
+            <div class="pt-4 flex items-center justify-center gap-2 text-xs font-semibold text-[#6F6D68]">
+                <span class="inline-block w-2 h-2 rounded-full bg-[#1F1F1D] animate-ping"></span>
+                <span>Awaiting carrier confirmation...</span>
+            </div>
+
+            @if(app()->environment('local'))
+            <div class="pt-4 border-t border-[#D9D3C9]">
+                <button type="button"
+                        wire:click="simulatePaymentSuccess"
+                        class="btn-secondary text-xs py-2 px-4 text-[#3F6B4A]"
+                        id="dev-simulate-payment-waiting">
+                    ⚡ Force Confirm Simulated Payment
+                </button>
+            </div>
+            @endif
         </div>
         @endif
 
     </div>
 </div>
-</x-layouts.app>

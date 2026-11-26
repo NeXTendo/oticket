@@ -11,26 +11,55 @@ class HomeController extends Controller
 {
     public function index(Request $request)
     {
-        $category = $request->get('category');
+        $type = $request->get('type', 'all');
+        $category = $request->get('category', 'all');
+        $search = trim($request->get('q', ''));
 
-        $events = Event::query()
+        // Fetch all upcoming published events with relationships in a single query
+        $allUpcoming = Event::query()
             ->published()
             ->upcoming()
             ->with(['organizer', 'ticketTypes'])
-            ->when($category && $category !== 'all', fn ($q) => $q->where('category', $category))
             ->orderBy('starts_at')
-            ->paginate(12);
+            ->get();
 
-        $featuredEvent = Event::query()
-            ->published()
-            ->upcoming()
-            ->with(['organizer', 'ticketTypes'])
-            ->first();
+        $featuredEvent = $allUpcoming->first();
+
+        // Calculate counts in memory without additional database roundtrips
+        $counts = [
+            'all' => $allUpcoming->count(),
+            'events' => $allUpcoming->where('booking_type', 'events')->count(),
+            'travel' => $allUpcoming->where('booking_type', 'travel')->count(),
+            'services' => $allUpcoming->where('booking_type', 'services')->count(),
+        ];
+
+        // Apply filters in memory
+        $allEvents = $allUpcoming;
+
+        if ($type !== 'all') {
+            $allEvents = $allEvents->where('booking_type', $type);
+        }
+
+        if ($category !== 'all') {
+            $allEvents = $allEvents->where('category', $category);
+        }
+
+        if ($search !== '') {
+            $term = strtolower($search);
+            $allEvents = $allEvents->filter(function ($item) use ($term) {
+                return str_contains(strtolower($item->name ?? ''), $term)
+                    || str_contains(strtolower($item->venue_name ?? ''), $term)
+                    || str_contains(strtolower($item->description ?? ''), $term);
+            });
+        }
 
         return view('welcome', [
-            'events' => $events,
+            'allEvents' => $allEvents,
             'featuredEvent' => $featuredEvent,
-            'activeCategory' => $category ?? 'all',
+            'activeType' => $type,
+            'activeCategory' => $category,
+            'searchQuery' => $search,
+            'counts' => $counts,
         ]);
     }
 
@@ -53,12 +82,23 @@ class HomeController extends Controller
         return view('orders.confirmation', compact('order'));
     }
 
-    public function showEvent(Event $event)
+    public function showEvent(Request $request, Event $event)
     {
-        abort_unless($event->isPublished(), 404);
+        $isOwnEvent = auth()->check()
+            && auth()->user()->organizer
+            && $event->organizer_id === auth()->user()->organizer->id;
 
-        $event->load(['organizer', 'ticketTypes' => fn ($q) => $q->where('is_active', true)->orderBy('price')]);
+        if ($isOwnEvent && ! $request->boolean('preview')) {
+            return redirect()->route('organizer.events.show', $event);
+        }
 
-        return view('events.show', compact('event'));
+        // Non-organizers (and organizers viewing others' events) only see published events
+        if (! $isOwnEvent) {
+            abort_unless($event->isPublished(), 404);
+        }
+
+        $event->load(['organizer', 'ticketTypes' => fn ($q) => $q->orderBy('price')]);
+
+        return view('events.show', compact('event', 'isOwnEvent'));
     }
 }

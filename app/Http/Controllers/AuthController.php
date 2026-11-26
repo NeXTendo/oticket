@@ -27,7 +27,20 @@ class AuthController extends Controller
 
             $redirect = $request->input('redirect');
 
-            return $redirect ? redirect()->to($redirect) : redirect()->route('home');
+            if ($redirect && ! str_contains($redirect, 'livewire')) {
+                return redirect()->to($redirect);
+            }
+
+            $user = Auth::user();
+            if ($user->organizer) {
+                return redirect()->route('organizer.dashboard');
+            }
+
+            if (! $user->isOnboarded()) {
+                return redirect()->route('onboarding.attendee');
+            }
+
+            return redirect()->route('home');
         }
 
         return back()->withErrors(['email' => 'These credentials do not match our records.'])->withInput();
@@ -44,6 +57,7 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(8)],
+            'account_type' => ['nullable', 'string', 'in:attendee,organizer'],
         ]);
 
         $user = User::create([
@@ -54,9 +68,13 @@ class AuthController extends Controller
 
         Auth::login($user);
 
-        $redirect = $request->input('redirect');
+        $accountType = $data['account_type'] ?? 'attendee';
 
-        return $redirect ? redirect()->to($redirect) : redirect()->route('home');
+        if ($accountType === 'organizer') {
+            return redirect()->route('onboarding.organizer');
+        }
+
+        return redirect()->route('onboarding.attendee');
     }
 
     public function logout(Request $request)

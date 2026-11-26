@@ -41,7 +41,7 @@ return new class extends Migration
 
         Schema::create('check_ins', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('ticket_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('ticket_id')->nullable()->constrained()->cascadeOnDelete();
             $table->foreignId('scanned_by')->nullable()->constrained('users')->nullOnDelete();
             $table->dateTime('scanned_at');
             $table->string('gate')->nullable();
