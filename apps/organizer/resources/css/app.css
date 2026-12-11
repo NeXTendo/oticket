@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php";
+@source "../../storage/framework/views/*.php";
+
+@theme {
+    --color-ot-charcoal: #1f1f1d;
+    --color-ot-paper: #faf9f5;
+    --color-ot-cream: #f5f3ef;
+    --color-ot-border: #d9d3c9;
+    --color-ot-muted: #6f6d68;
+    --color-ot-green: #3f6b4a;
+    --color-ot-red: #a64a43;
+    --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+    --font-heading: "Outfit", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+    body {
+        background: #f5f3ef;
+        color: #1f1f1d;
+        font-family: var(--font-sans);
+    }
+
+    input,
+    select,
+    textarea,
+    button {
+        font: inherit;
+    }
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    font-family: var(--font-heading);
+    font-weight: 500;
+}
+
+@layer components {
+    .ot-card {
+        @apply rounded-2xl border bg-white;
+        border-color: #d9d3c9;
+        box-shadow: 0 2px 6px rgb(31 31 29 / 3%);
+    }
+
+    .ot-input {
+        @apply w-full rounded-xl border bg-white px-3 py-2.5 text-sm outline-none transition;
+        border-color: #d9d3c9;
+    }
+
+    .ot-input:focus {
+        border-color: #6f6d68;
+        box-shadow: 0 0 0 3px rgb(31 31 29 / 7%);
+    }
+
+    .ot-label {
+        @apply block text-xs font-bold;
+        color: #1f1f1d;
+    }
+
+    .ot-button-primary {
+        @apply inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-xs font-extrabold transition;
+        background: #1f1f1d;
+        color: #faf9f5;
+    }
+
+    .ot-button-primary:hover {
+        background: #3a3a38;
+    }
+
+    .ot-button-secondary {
+        @apply inline-flex items-center justify-center rounded-xl border bg-white px-4 py-2.5 text-xs font-bold transition;
+        border-color: #d9d3c9;
+        color: #1f1f1d;
+    }
+
+    .ot-button-secondary:hover {
+        background: #f1ebe1;
+    }
+
+    .ot-eyebrow {
+        @apply text-[10px] font-extrabold uppercase tracking-[0.18em];
+        color: #6f6d68;
+    }
+}
